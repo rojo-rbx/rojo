@@ -1,5 +1,5 @@
 <div align="center">
-    <a href="https://rojo.space"><img src="assets/brand_images/logo-512.png" alt="Rojo" height="217" /></a>
+    <a href="https://rojo.space"><img src="assets/brand_images/logo-512.png" alt="rojoY" height="217" /></a>
 </div>
 
 <div>&nbsp;</div>
@@ -12,11 +12,11 @@
 
 <hr />
 
-**Rojo** is a tool designed to enable Roblox developers to use professional-grade software engineering tools.
+**rojoY** is a tool designed to enable Roblox developers to use professional-grade software engineering tools.
 
-With Rojo, it's possible to use industry-leading tools like **Visual Studio Code** and **Git**.
+With rojoY, it's possible to use industry-leading tools like **Visual Studio Code** and **Git**.
 
-Rojo is designed for power users who want to use the best tools available for building games, libraries, and plugins.
+rojoY is designed for power users who want to use the best tools available for building games, libraries, and plugins.
 
 ## Features
 Rojo enables:

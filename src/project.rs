@@ -429,6 +429,33 @@ pub struct ProjectNode {
     /// spreadsheets (`.csv`).
     #[serde(rename = "$path", skip_serializing_if = "Option::is_none")]
     pub path: Option<PathNode>,
+
+    /// Controls one-way syncing for this node and its descendants.
+    ///
+    /// - `"toRoblox"`: only synced from the filesystem to Roblox. `serve` and
+    ///   `build` push this node, but `syncback` leaves it (and its subtree)
+    ///   alone.
+    /// - `"toLocal"`: only synced from Roblox to the filesystem. `syncback`
+    ///   writes this node, but `serve` and `build` won't push its `$path`
+    ///   contents and won't delete the matching instances in Roblox.
+    /// - unset: synced in both directions (the default behavior).
+    #[serde(rename = "$syncDirection", skip_serializing_if = "Option::is_none")]
+    pub sync_direction: Option<SyncDirection>,
+}
+
+/// Controls which direction a [`ProjectNode`] is allowed to sync in.
+///
+/// When unset on a node, the node syncs in both directions, which is Rojo's
+/// default behavior.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncDirection {
+    /// Only sync from the filesystem to Roblox: `serve`/`build` push this node,
+    /// `syncback` skips it.
+    ToRoblox,
+    /// Only sync from Roblox to the filesystem: `syncback` writes this node,
+    /// `serve`/`build` skip pushing it.
+    ToLocal,
 }
 
 impl ProjectNode {

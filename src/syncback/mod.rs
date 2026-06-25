@@ -22,10 +22,10 @@ use std::{
 
 use crate::{
     glob::{Glob, IgnorableGlob},
-    snapshot::{InstanceWithMeta, RojoTree},
+    snapshot::{InstanceWithMeta, InstigatingSource, RojoTree},
     snapshot_middleware::Middleware,
     syncback::ref_properties::{collect_referents, link_referents},
-    Project,
+    Project, SyncDirection,
 };
 
 pub use file_names::{extension_for_middleware, name_for_inst, validate_file_name};
@@ -197,6 +197,15 @@ pub fn syncback_loop(
             }
         }
 
+        // Honor per-node `$syncDirection`: a node marked `toRoblox` is
+        // push-only, so syncback must leave it (and its whole subtree) alone.
+        // Skipping here also skips its children, since they're only enqueued at
+        // the bottom of this loop body.
+        if is_push_only(&snapshot) {
+            log::debug!("Skipping {inst_path} because its node is $syncDirection: toRoblox");
+            continue 'syncback;
+        }
+
         let middleware = get_best_middleware(&snapshot);
 
         log::trace!(
@@ -269,6 +278,12 @@ pub fn syncback_loop(
                         }
                     }
                 }
+                if instance_is_push_only(inst) {
+                    log::debug!(
+                        "Skipping removing {inst_path} because its node is $syncDirection: toRoblox"
+                    );
+                    continue 'remove;
+                }
                 if path.is_dir() {
                     fs_snapshot.remove_dir(path)
                 } else {
@@ -287,6 +302,25 @@ pub fn syncback_loop(
     }
 
     Ok(fs_snapshot)
+}
+
+/// Returns whether the old instance backing this snapshot comes from a project
+/// node marked `$syncDirection: "toRoblox"` (push-only). Such nodes must not be
+/// written back to the filesystem during syncback.
+fn is_push_only(snapshot: &SyncbackSnapshot) -> bool {
+    snapshot
+        .old_inst()
+        .is_some_and(|inst| instance_is_push_only(&inst))
+}
+
+/// Returns whether an instance comes from a project node marked
+/// `$syncDirection: "toRoblox"` (push-only).
+fn instance_is_push_only(inst: &InstanceWithMeta) -> bool {
+    matches!(
+        &inst.metadata().instigating_source,
+        Some(InstigatingSource::ProjectNode { node, .. })
+            if node.sync_direction == Some(SyncDirection::ToRoblox)
+    )
 }
 
 pub struct SyncbackReturn<'sync> {

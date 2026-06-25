@@ -7,7 +7,7 @@ use std::{
 
 use walkdir::WalkDir;
 
-pub static ROJO_PATH: &str = env!("CARGO_BIN_EXE_rojo");
+pub static ROJO_PATH: &str = env!("CARGO_BIN_EXE_rojoY");
 pub static BUILD_TESTS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/rojo-test/build-tests");
 pub static SERVE_TESTS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/rojo-test/serve-tests");
 pub static SYNCBACK_TESTS_PATH: &str =

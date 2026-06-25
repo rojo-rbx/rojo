@@ -13,7 +13,7 @@ use rbx_dom_weak::{
 use rbx_reflection::ClassTag;
 
 use crate::{
-    project::{PathNode, Project, ProjectNode},
+    project::{PathNode, Project, ProjectNode, SyncDirection},
     resolution::UnresolvedValue,
     snapshot::{
         InstanceContext, InstanceMetadata, InstanceSnapshot, InstanceWithMeta, InstigatingSource,
@@ -106,6 +106,12 @@ pub fn snapshot_project_node(
     let mut children = Vec::new();
     let mut metadata = InstanceMetadata::new().context(context);
 
+    // A node marked `$syncDirection: "toLocal"` is pull-only: serve/build must
+    // not push its `$path` contents to Roblox. We still read the path to infer
+    // the ClassName, but drop its properties, children, and metadata so nothing
+    // is pushed.
+    let pull_only = node.sync_direction == Some(SyncDirection::ToLocal);
+
     if let Some(path_node) = &node.path {
         let path = path_node.path();
 
@@ -120,23 +126,25 @@ pub fn snapshot_project_node(
         if let Some(snapshot) = snapshot_from_vfs(context, vfs, &full_path)? {
             class_name_from_path = Some(snapshot.class_name);
 
-            // Properties from the snapshot are pulled in unchanged, and
-            // overridden by properties set on the project node.
-            properties.reserve(snapshot.properties.len());
-            for (key, value) in snapshot.properties.into_iter() {
-                properties.insert(key, value);
-            }
+            if !pull_only {
+                // Properties from the snapshot are pulled in unchanged, and
+                // overridden by properties set on the project node.
+                properties.reserve(snapshot.properties.len());
+                for (key, value) in snapshot.properties.into_iter() {
+                    properties.insert(key, value);
+                }
 
-            // The snapshot's children will be merged with the children defined
-            // in the project node, if there are any.
-            children.reserve(snapshot.children.len());
-            for child in snapshot.children.into_iter() {
-                children.push(child);
-            }
+                // The snapshot's children will be merged with the children
+                // defined in the project node, if there are any.
+                children.reserve(snapshot.children.len());
+                for child in snapshot.children.into_iter() {
+                    children.push(child);
+                }
 
-            // Take the snapshot's metadata as-is, which will be mutated later
-            // on.
-            metadata = snapshot.metadata;
+                // Take the snapshot's metadata as-is, which will be mutated
+                // later on.
+                metadata = snapshot.metadata;
+            }
         }
     }
 
@@ -284,9 +292,13 @@ pub fn snapshot_project_node(
     // file), set it to true.
     if let Some(ignore) = node.ignore_unknown_instances {
         metadata.ignore_unknown_instances = ignore;
-    } else if node.path.is_none() {
+    } else if node.path.is_none() || pull_only {
         // TODO: Introduce a strict mode where $ignoreUnknownInstances is never
         // set implicitly.
+        //
+        // Pull-only nodes (`$syncDirection: "toLocal"`) default to ignoring
+        // unknown instances so live sync won't delete the Roblox-side contents
+        // they're meant to receive.
         metadata.ignore_unknown_instances = true;
     }
 

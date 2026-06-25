@@ -2043,7 +2043,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "rojo"
+name = "rojo-insta-ext"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_yaml",
+]
+
+[[package]]
+name = "rojoY"
 version = "7.7.0-rc.1"
 dependencies = [
  "anyhow",
@@ -2103,14 +2111,6 @@ dependencies = [
  "walkdir",
  "winreg 0.10.1",
  "yaml-rust2",
-]
-
-[[package]]
-name = "rojo-insta-ext"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_yaml",
 ]
 
 [[package]]

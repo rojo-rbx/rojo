@@ -28,7 +28,7 @@ pub use self::upload::UploadCommand;
 
 /// Command line options that Rojo accepts, defined using the clap crate.
 #[derive(Debug, Parser)]
-#[clap(name = "Rojo", version, about)]
+#[clap(name = "rojoY", version, about)]
 pub struct Options {
     #[clap(flatten)]
     pub global: GlobalOptions,
