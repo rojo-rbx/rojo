@@ -383,3 +383,66 @@ fn compute_and_apply_changes(tree: &mut RojoTree, vfs: &Vfs, id: Ref) -> Option<
 
     Some(applied_patch_set)
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use std::path::Path;
+
+    use memofs::{InMemoryFs, VfsSnapshot};
+
+    use crate::{InstanceContext, InstanceSnapshot};
+
+    fn job_thread_context(vfs: Arc<Vfs>, path: &Path) -> anyhow::Result<JobThreadContext> {
+        let mut tree = RojoTree::new(InstanceSnapshot::new());
+        let root_id = tree.get_root_id();
+        let snapshot = snapshot_from_vfs(&InstanceContext::new(), &vfs, path)?;
+        let patch_set = compute_patch_set(snapshot, &tree, root_id);
+        apply_patch_set(&mut tree, patch_set);
+
+        Ok(JobThreadContext {
+            tree: Arc::new(Mutex::new(tree)),
+            vfs,
+            message_queue: Default::default(),
+        })
+    }
+
+    /// See https://github.com/rojo-rbx/rojo/issues/1315
+    ///
+    /// Long story short, the change processor crashed when it couldn't resolve
+    /// the parent of a removed file. This happens when a directory is deleted,
+    /// as by the time events for children are received, their parent is gone.
+    #[test]
+    fn remove_child() {
+        let _ = env_logger::try_init();
+
+        let mut imfs = InMemoryFs::new();
+        imfs.load_snapshot(
+            "/root",
+            VfsSnapshot::dir([
+                (
+                    "default.project.json",
+                    VfsSnapshot::file(r#"{ "name": "remove_child", "tree": { "$path": "src" } }"#),
+                ),
+                (
+                    "src",
+                    VfsSnapshot::dir([(
+                        "dummy.txt",
+                        VfsSnapshot::file("Ack! An exclamation of despair."),
+                    )]),
+                ),
+            ]),
+        )
+        .unwrap();
+
+        let vfs = Arc::new(Vfs::new(imfs));
+        let context = job_thread_context(Arc::clone(&vfs), Path::new("/root")).unwrap();
+
+        vfs.remove_dir_all(PathBuf::from("/root").join("src"))
+            .unwrap();
+
+        context.handle_vfs_event(VfsEvent::Remove(
+            PathBuf::from("/root").join("src").join("dummy.txt"),
+        ));
+    }
+}
