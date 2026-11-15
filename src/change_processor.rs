@@ -2,7 +2,7 @@ use crossbeam_channel::{select, Receiver, RecvError, Sender};
 use jod_thread::JoinHandle;
 use memofs::{IoResultExt, Vfs, VfsEvent};
 use rbx_dom_weak::types::{Ref, Variant};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -168,16 +168,16 @@ impl JobThreadContext {
         // For a given VFS event, we might have many changes to different parts
         // of the tree. Calculate and apply all of these changes.
         let applied_patches = match event {
-            VfsEvent::Create(path) | VfsEvent::Write(path) => {
-                self.apply_patches(self.vfs.canonicalize(&path).unwrap())
-            }
-            VfsEvent::Remove(path) => {
-                // MemoFS does not track parent removals yet, so we can canonicalize
-                // the parent path safely and then append the removed path's file name.
-                let parent = path.parent().unwrap();
-                let file_name = path.file_name().unwrap();
-                let parent_normalized = self.vfs.canonicalize(parent).unwrap();
-                self.apply_patches(parent_normalized.join(file_name))
+            VfsEvent::Create(path) | VfsEvent::Write(path) | VfsEvent::Remove(path) => {
+                if let Some(canonicalized) = canonicalize_path(&self.vfs, &path) {
+                    self.apply_patches(canonicalized)
+                } else {
+                    // As of writing (November 14th 2026) none of our tests reach this branch
+                    // so there's a chance it just isn't possible. However, we should emit a
+                    // warning and try to carry on anyway.
+                    log::warn!("A VFS event failed to have its path canonicalized. Please report this to Rojo's maintainers if you see it.");
+                    self.apply_patches(path)
+                }
             }
             _ => {
                 log::warn!("Unhandled VFS event: {:?}", event);
@@ -384,10 +384,28 @@ fn compute_and_apply_changes(tree: &mut RojoTree, vfs: &Vfs, id: Ref) -> Option<
     Some(applied_patch_set)
 }
 
+/// Canonicalizes a path. If the path no longer exists in the VFS, this
+/// function traverses up the path and attempts to canonicalize it as best
+/// it can.
+fn canonicalize_path(vfs: &Vfs, path: &Path) -> Option<PathBuf> {
+    if let Ok(path) = vfs.canonicalize(path) {
+        Some(path)
+    } else {
+        match (path.parent(), path.file_name()) {
+            (Some(parent), Some(file_name)) => {
+                // Given paths are not usually very deep, this shouldn't have
+                // any serious performance implications but it may be worth
+                // exploring a non-recursive version of this in the future.
+                canonicalize_path(vfs, parent).map(|p| p.join(file_name))
+            }
+            (_, _) => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
-    use std::path::Path;
 
     use memofs::{InMemoryFs, VfsSnapshot};
 
