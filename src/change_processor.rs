@@ -172,10 +172,13 @@ impl JobThreadContext {
                 if let Some(canonicalized) = canonicalize_path(&self.vfs, &path) {
                     self.apply_patches(canonicalized)
                 } else {
-                    // As of writing (November 14th 2026) none of our tests reach this branch
-                    // so there's a chance it just isn't possible. However, we should emit a
-                    // warning and try to carry on anyway.
-                    log::warn!("A VFS event failed to have its path canonicalized. Please report this to Rojo's maintainers if you see it.");
+                    // For us to reach this branch, two things have to happen (pending actual OS errors):
+                    // 1. The path needs to not exist in the VFS
+                    // 2. The path needs to not have a parent that exists in the VFS
+                    //
+                    // While it's possible that there's some world I'm not imagining, the only way this happens is
+                    // if the root of the path has been removed. In 99% of cases this is an impossibility.
+                    // For the remaining cases, they will have to deal with non-canon paths.
                     self.apply_patches(path)
                 }
             }
@@ -460,6 +463,37 @@ mod test {
             .unwrap();
 
         context.handle_vfs_event(VfsEvent::Remove(
+            PathBuf::from("/root").join("src").join("dummy.txt"),
+        ));
+    }
+
+    #[test]
+    fn write_child() {
+        let mut imfs = InMemoryFs::new();
+        imfs.load_snapshot(
+            "/root",
+            VfsSnapshot::dir([
+                (
+                    "default.project.json",
+                    VfsSnapshot::file(r#"{ "name": "remove_child", "tree": { "$path": "src" } }"#),
+                ),
+                (
+                    "src",
+                    VfsSnapshot::dir([(
+                        "dummy.txt",
+                        VfsSnapshot::file("Ack! An exclamation of despair."),
+                    )]),
+                ),
+            ]),
+        )
+        .unwrap();
+
+        let vfs = Arc::new(Vfs::new(imfs));
+        let context = job_thread_context(Arc::clone(&vfs), Path::new("/root")).unwrap();
+
+        vfs.remove_dir_all(PathBuf::from("/root")).unwrap();
+
+        context.handle_vfs_event(VfsEvent::Write(
             PathBuf::from("/root").join("src").join("dummy.txt"),
         ));
     }
