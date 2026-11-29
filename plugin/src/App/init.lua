@@ -26,6 +26,7 @@ local soundPlayer = require(Plugin.soundPlayer)
 local ignorePlaceIds = require(Plugin.ignorePlaceIds)
 local timeUtil = require(Plugin.timeUtil)
 local Theme = require(script.Theme)
+local parseAddress = require(script.parseAddress)
 
 local Page = require(script.Page)
 local Notifications = require(script.Components.Notifications)
@@ -54,7 +55,13 @@ function App:init()
 	preloadAssets()
 
 	local priorSyncInfo = self:getPriorSyncInfo()
-	self.host, self.setHost = Roact.createBinding(priorSyncInfo.host or "")
+	local priorHost, _, scheme = parseAddress(priorSyncInfo.host or "")
+	if priorHost == nil then
+		priorHost = priorSyncInfo.host or ""
+	end
+	-- Kept off the host binding so the address box can show a bare hostname.
+	self.hostScheme = scheme
+	self.host, self.setHost = Roact.createBinding(priorHost)
 	self.port, self.setPort = Roact.createBinding(priorSyncInfo.port or "")
 
 	self.confirmationBindable = Instance.new("BindableEvent")
@@ -318,7 +325,40 @@ function App:getHostAndPort()
 	local host = self.host:getValue()
 	local port = self.port:getValue()
 
+	if #host > 0 and port == "443" then
+		-- Port 443 is TLS. A remembered http scheme must not win, or the
+		-- proxy returns "The plain HTTP request was sent to HTTPS port".
+		host = "https://" .. host
+	elseif #host > 0 and self.hostScheme ~= nil then
+		host = self.hostScheme .. "://" .. host
+	end
+
 	return if #host > 0 then host else Config.defaultHost, if #port > 0 then port else Config.defaultPort
+end
+
+function App:setHostFromInput(text: string): string
+	local host, port, scheme = parseAddress(text)
+	if host == nil then
+		-- Ignore the echo of writing the bare host back into the text box.
+		if text ~= self.host:getValue() then
+			self.hostScheme = nil
+			self.setHost(text)
+		end
+		return text
+	end
+
+	if scheme ~= nil then
+		self.hostScheme = scheme
+	elseif host ~= self.host:getValue() then
+		self.hostScheme = nil
+	end
+	if host ~= self.host:getValue() then
+		self.setHost(host)
+	end
+	if port ~= nil then
+		self.setPort(port)
+	end
+	return host
 end
 
 function App:isSyncLockAvailable()
@@ -447,8 +487,9 @@ function App:checkSyncReminder()
 
 	self:findActiveServer()
 		:andThen(function(serverInfo, host, port)
+			local visibleHost = (host:gsub("^https?://", ""))
 			self:sendSyncReminder(
-				`Project '{serverInfo.projectName}' is serving at {host}:{port}.\nWould you like to connect?`,
+				`Project '{serverInfo.projectName}' is serving at {visibleHost}:{port}.\nWould you like to connect?`,
 				{ "Connect", "Dismiss" }
 			)
 		end)
@@ -594,10 +635,7 @@ function App:useRunningConnectionInfo()
 	end
 
 	Log.trace("Using connection info for play solo auto-connect")
-	local host, port = string.match(connectionInfo, "^(.+):(.-)$")
-
-	self.setHost(host)
-	self.setPort(port)
+	self:setHostFromInput(connectionInfo)
 end
 
 function App:startSession()
@@ -689,7 +727,7 @@ function App:startSession()
 			self:setPriorSyncInfo(host, port, details)
 			self:setRunningConnectionInfo(baseUrl)
 
-			local address = ("%s:%s"):format(host, port)
+			local address = ("%s:%s"):format((host:gsub("^https?://", "")), port)
 			self:setState({
 				appStatus = AppStatus.Connected,
 				projectName = details,
@@ -900,7 +938,9 @@ function App:render()
 
 					NotConnectedPage = createPageElement(AppStatus.NotConnected, {
 						host = self.host,
-						onHostChange = self.setHost,
+						onHostChange = function(text)
+							return self:setHostFromInput(text)
+						end,
 						port = self.port,
 						onPortChange = self.setPort,
 
