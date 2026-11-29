@@ -55,13 +55,7 @@ function App:init()
 	preloadAssets()
 
 	local priorSyncInfo = self:getPriorSyncInfo()
-	local priorHost, _, scheme = parseAddress(priorSyncInfo.host or "")
-	if priorHost == nil then
-		priorHost = priorSyncInfo.host or ""
-	end
-	-- Kept off the host binding so the address box can show a bare hostname.
-	self.hostScheme = scheme
-	self.host, self.setHost = Roact.createBinding(priorHost)
+	self.host, self.setHost = Roact.createBinding(priorSyncInfo.host or "")
 	self.port, self.setPort = Roact.createBinding(priorSyncInfo.port or "")
 
 	self.confirmationBindable = Instance.new("BindableEvent")
@@ -325,32 +319,20 @@ function App:getHostAndPort()
 	local host = self.host:getValue()
 	local port = self.port:getValue()
 
-	if #host > 0 and port == "443" then
-		-- Port 443 is TLS. A remembered http scheme must not win, or the
-		-- proxy returns "The plain HTTP request was sent to HTTPS port".
-		host = "https://" .. host
-	elseif #host > 0 and self.hostScheme ~= nil then
-		host = self.hostScheme .. "://" .. host
-	end
-
 	return if #host > 0 then host else Config.defaultHost, if #port > 0 then port else Config.defaultPort
 end
 
 function App:setHostFromInput(text: string): string
 	local host, port, scheme = parseAddress(text)
 	if host == nil then
-		-- Ignore the echo of writing the bare host back into the text box.
 		if text ~= self.host:getValue() then
-			self.hostScheme = nil
 			self.setHost(text)
 		end
 		return text
 	end
 
 	if scheme ~= nil then
-		self.hostScheme = scheme
-	elseif host ~= self.host:getValue() then
-		self.hostScheme = nil
+		host = scheme .. "://" .. host
 	end
 	if host ~= self.host:getValue() then
 		self.setHost(host)
@@ -487,9 +469,8 @@ function App:checkSyncReminder()
 
 	self:findActiveServer()
 		:andThen(function(serverInfo, host, port)
-			local visibleHost = (host:gsub("^https?://", ""))
 			self:sendSyncReminder(
-				`Project '{serverInfo.projectName}' is serving at {visibleHost}:{port}.\nWould you like to connect?`,
+				`Project '{serverInfo.projectName}' is serving at {host}:{port}.\nWould you like to connect?`,
 				{ "Connect", "Dismiss" }
 			)
 		end)
@@ -727,7 +708,7 @@ function App:startSession()
 			self:setPriorSyncInfo(host, port, details)
 			self:setRunningConnectionInfo(baseUrl)
 
-			local address = ("%s:%s"):format((host:gsub("^https?://", "")), port)
+			local address = ("%s:%s"):format(host, port)
 			self:setState({
 				appStatus = AppStatus.Connected,
 				projectName = details,

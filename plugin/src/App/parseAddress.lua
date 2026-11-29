@@ -1,7 +1,6 @@
 -- Splits a pasted address into the hostname, port, and "http" or "https".
--- The scheme is returned on its own so the text box can show a bare host
--- without the connection being downgraded to HTTP.
--- Returns nil when the text should be stored unchanged.
+-- The caller puts the scheme back on the stored host so the existing URL
+-- builder keeps HTTPS on HTTPS. Returns nil when the text should be stored unchanged.
 local function parseAddress(text: string): (string?, string?, string?)
 	local scheme, rest = string.match(text, "^%s*(%a+)://(.*)%s*$")
 	if scheme == nil then
