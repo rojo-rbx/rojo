@@ -18,9 +18,8 @@ local function parseAddress(text: string): (string?, string?, string?)
 
 	-- Host and optional port. :? and %d* make the port optional, and the host
 	-- stops at a path, query, or fragment.
-	rest = string.gsub(rest, "/+$", "")
 	local host, port = string.match(rest, "^([^:/?#]+):?(%d*)")
-	if host == nil or host == "" then
+	if host == nil then
 		return nil, nil, nil
 	end
 	if port == "" then
