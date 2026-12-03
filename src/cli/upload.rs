@@ -4,7 +4,10 @@ use anyhow::bail;
 use clap::Parser;
 use memofs::Vfs;
 
-use crate::{serve_session::ServeSession, web::external};
+use crate::{
+    serve_session::ServeSession,
+    web::external::{self, PatchAssetOptions},
+};
 
 use super::resolve_path;
 
@@ -77,18 +80,30 @@ impl UploadCommand {
                 &api_key,
                 self.asset_id,
                 buffer,
-                !self.skip_publish,
+                PatchAssetOptions {
+                    publish: !self.skip_publish,
+                    is_place: root.class == "DataModel",
+                },
             )?,
-            (Some(cookie), None) => {
-                external::patch_asset_cookie(&cookie, self.asset_id, buffer, !self.skip_publish)?
-            }
+            (Some(cookie), None) => external::patch_asset_cookie(
+                &cookie,
+                self.asset_id,
+                buffer,
+                PatchAssetOptions {
+                    publish: !self.skip_publish,
+                    is_place: root.class == "DataModel",
+                },
+            )?,
             (None, None) => {
                 if let Some(cookie) = rbx_cookie::get_value() {
                     external::patch_asset_cookie(
                         &cookie,
                         self.asset_id,
                         buffer,
-                        !self.skip_publish,
+                        PatchAssetOptions {
+                            publish: !self.skip_publish,
+                            is_place: root.class == "DataModel",
+                        },
                     )?
                 } else {
                     bail!("A Roblox cookie could not be found on your system. You must provide either --cookie or --api-key.")

@@ -59,11 +59,16 @@ struct ResponseError {
 #[serde(rename_all = "camelCase")]
 struct AssetResponse {
     // asset_id: String,
-    asset_type: String,
+    // asset_type: String,
     // description: String,
     display_name: String,
     revision_id: String,
     // revision_create_time: String,
+}
+
+pub struct PatchAssetOptions {
+    pub publish: bool,
+    pub is_place: bool,
 }
 
 /// Replaces the asset at `asset_id` with the provided `contents`, authenticating with
@@ -75,14 +80,14 @@ pub fn patch_asset_open_cloud(
     api_key: &str,
     asset_id: u64,
     contents: Vec<u8>,
-    publish: bool,
+    options: PatchAssetOptions,
 ) -> anyhow::Result<String> {
     patch_asset(
         (API_KEY_HEADER, api_key),
         ASSET_BASE_URL_OPEN_CLOUD,
         asset_id,
         contents,
-        publish,
+        options,
     )
 }
 
@@ -95,14 +100,14 @@ pub fn patch_asset_cookie(
     cookie: &str,
     asset_id: u64,
     contents: Vec<u8>,
-    publish: bool,
+    options: PatchAssetOptions,
 ) -> anyhow::Result<String> {
     patch_asset(
         ("Cookie", &format!(".ROBLOSECURITY={cookie}")),
         ASSET_BASE_URL_COOKIE,
         asset_id,
         contents,
-        publish,
+        options,
     )
 }
 
@@ -124,24 +129,20 @@ fn patch_asset(
     base_url: &str,
     asset_id: u64,
     contents: Vec<u8>,
-    publish: bool,
+    options: PatchAssetOptions,
 ) -> anyhow::Result<String> {
     let client = client();
     let asset_url = format!("{base_url}/assets/{asset_id}");
 
-    let mime_type = match get_asset_type(&client, authentication, asset_id, &asset_url)?.as_str() {
-        "Place" => "model/x-rbxl",
-        "Model" => "model/x-rbxm",
-        "Animation" => "model/x-rbxm",
-        other => {
-            log::warn!("Unknown asset type '{other}' (please report this to Rojo's developers!). Attempting to upload anyway...");
-            "model/x-rbxm"
-        }
+    let mime_type = if options.is_place {
+        "model/x-rbxl"
+    } else {
+        "model/x-rbxm"
     };
 
     let request_fmt = serde_json::to_string(&PatchAssetRequestPart {
         asset_id: asset_id.to_string(),
-        published: publish,
+        published: options.publish,
     })?;
 
     let mut headers = HeaderMap::with_capacity(1);
@@ -238,7 +239,7 @@ fn patch_asset(
         let revision = &response.revision_id;
         let name = &response.display_name;
         log::info!("Upload to Roblox completed");
-        if publish {
+        if options.publish {
             log::info!("Revision {revision} of asset '{name}' is available and published");
         } else {
             log::info!("Revision {revision} of asset '{name}' is available but not published");
@@ -320,48 +321,6 @@ fn poll_operation(client: &Client, url: &str, headers: HeaderMap) -> anyhow::Res
     );
 }
 
-/// Retrieves the internal AssetType of an asset from Roblox.
-fn get_asset_type(
-    client: &Client,
-    authentication: (&str, &str),
-    asset_id: u64,
-    url: &str,
-) -> anyhow::Result<String> {
-    log::debug!("Fetching asset type for {asset_id}");
-    let raw_response = client
-        .get(url)
-        .header(authentication.0, authentication.1)
-        .header("User-Agent", super::USER_AGENT)
-        .send()
-        .with_context(|| format!("The request to get the asset type of asset {asset_id} failed"))?;
-
-    match raw_response.status() {
-        StatusCode::OK => {}
-        StatusCode::TOO_MANY_REQUESTS => {
-            let rate_limit_reset = get_ratelimit_reset_header(&raw_response)?;
-            bail!(
-                "Rate limited by Roblox. Try again in {:.2} seconds",
-                rate_limit_reset.as_secs_f64()
-            );
-        }
-        StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED => {
-            bail!("Upload failed due to a permission error with your authentication.\nUploading with open cloud requires the scopes `assets:read` and `assets:write`. Double check your API key has those.\nIf you are uploading with a cookie, make sure it has not been invalidated.")
-        }
-        status => {
-            let body = raw_response.text().context(
-                "The request to upload to Roblox was malformed (could not be read as text)",
-            )?;
-            bail!("The request to upload to Roblox failed with status {status}:\n{body}")
-        }
-    }
-
-    let response: AssetResponse = raw_response
-        .json()
-        .context("The response from Roblox for getting the asset type could not be deserialized or was not what was expected")?;
-
-    Ok(response.asset_type)
-}
-
 /// When provided a `Response` from Roblox, returns the time until rate limits
 /// reset as a `Duration`.
 ///
@@ -439,8 +398,16 @@ mod test {
         let mut buffer = Vec::new();
         rbx_binary::to_writer(&mut buffer, &dom, &[dom.root_ref()]).unwrap();
 
-        let new_revision =
-            patch_asset_open_cloud(&api_key, OPEN_CLOUD_MODEL_ID, buffer, true).unwrap();
+        let new_revision = patch_asset_open_cloud(
+            &api_key,
+            OPEN_CLOUD_MODEL_ID,
+            buffer,
+            PatchAssetOptions {
+                publish: true,
+                is_place: false,
+            },
+        )
+        .unwrap();
 
         assert_ne!(
             old_revision, new_revision,
@@ -480,8 +447,16 @@ mod test {
         let mut buffer = Vec::new();
         rbx_binary::to_writer(&mut buffer, &dom, &[dom.root_ref()]).unwrap();
 
-        let new_revision =
-            patch_asset_open_cloud(&api_key, OPEN_CLOUD_PLACE_ID, buffer, true).unwrap();
+        let new_revision = patch_asset_open_cloud(
+            &api_key,
+            OPEN_CLOUD_PLACE_ID,
+            buffer,
+            PatchAssetOptions {
+                publish: true,
+                is_place: true,
+            },
+        )
+        .unwrap();
 
         assert_ne!(
             old_revision, new_revision,
@@ -524,7 +499,16 @@ mod test {
         let mut buffer = Vec::new();
         rbx_binary::to_writer(&mut buffer, &dom, &[dom.root_ref()]).unwrap();
 
-        let new_revision = patch_asset_cookie(&cookie, COOKIE_MODEL_ID, buffer, true).unwrap();
+        let new_revision = patch_asset_cookie(
+            &cookie,
+            COOKIE_MODEL_ID,
+            buffer,
+            PatchAssetOptions {
+                publish: true,
+                is_place: false,
+            },
+        )
+        .unwrap();
 
         assert_ne!(
             old_revision, new_revision,
@@ -567,7 +551,16 @@ mod test {
         let mut buffer = Vec::new();
         rbx_binary::to_writer(&mut buffer, &dom, &[dom.root_ref()]).unwrap();
 
-        let new_revision = patch_asset_cookie(&cookie, COOKIE_PLACE_ID, buffer, true).unwrap();
+        let new_revision = patch_asset_cookie(
+            &cookie,
+            COOKIE_PLACE_ID,
+            buffer,
+            PatchAssetOptions {
+                publish: true,
+                is_place: true,
+            },
+        )
+        .unwrap();
 
         assert_ne!(
             old_revision, new_revision,
