@@ -203,7 +203,7 @@ fn patch_asset(
             );
         }
         StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED => {
-            bail!("Upload failed due to a permission error with your authentication.\nUploading with open cloud requires the scopes `assets:read` and `assets:write`. Double check your API key has those.\nIf you are uploading with a cookie, make sure it has not been invalidated.")
+            bail!("Upload failed due to a permission error. For places, your API key needs `universe:publish` for the place's game (or `universe-places:write` with `--skip-publish`), and must be owned by a user, not a group. For models, it needs `asset:write`. If you are uploading with a cookie, make sure it has not been invalidated.")
         }
         status => {
             let body = raw_response.text().context(
@@ -282,7 +282,7 @@ fn poll_operation(client: &Client, url: &str, headers: HeaderMap) -> anyhow::Res
                 continue;
             }
             StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED => {
-                bail!("Upload failed due to a permission error with your authentication.\nUploading with open cloud requires the scopes `assets:read` and `assets:write`. Double check your API key has those.\nIf you are uploading with a cookie, make sure it has not been invalidated.")
+                bail!("Upload failed due to a permission error. For places, your API key needs `universe:publish` for the place's game (or `universe-places:write` with `--skip-publish`), and must be owned by a user, not a group. For models, it needs `asset:write`. If you are uploading with a cookie, make sure it has not been invalidated.")
             }
             StatusCode::OK => {
                 let response: Value = result
