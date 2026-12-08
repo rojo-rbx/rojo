@@ -367,6 +367,7 @@ mod test {
     const COOKIE_PLACE_ID: u64 = 99207739640685;
 
     #[test]
+    #[ignore = "API key isn't valid, and we need to figure out how to deal with these on PRs (since they don't have secrets)"]
     fn upload_model_open_cloud() {
         if !matches!(std::env::var("CI").as_deref(), Ok("true")) {
             println!("upload tests only run in CI in Rojo's repository due to requiring secrets");
@@ -416,6 +417,7 @@ mod test {
     }
 
     #[test]
+    #[ignore = "API key isn't valid, and we need to figure out how to deal with these on PRs (since they don't have secrets)"]
     fn upload_place_open_cloud() {
         if !matches!(std::env::var("CI").as_deref(), Ok("true")) {
             println!("upload tests only run in CI in Rojo's repository due to requiring secrets");
@@ -465,6 +467,7 @@ mod test {
     }
 
     #[test]
+    #[ignore = "API key isn't valid, and we need to figure out how to deal with these on PRs (since they don't have secrets)"]
     fn upload_model_cookie() {
         if !matches!(std::env::var("CI").as_deref(), Ok("true")) {
             println!("upload tests only run in CI in Rojo's repository due to requiring secrets");
@@ -517,6 +520,7 @@ mod test {
     }
 
     #[test]
+    #[ignore = "API key isn't valid, and we need to figure out how to deal with these on PRs (since they don't have secrets)"]
     fn upload_place_cookie() {
         if !matches!(std::env::var("CI").as_deref(), Ok("true")) {
             println!("upload tests only run in CI in Rojo's repository due to requiring secrets");
