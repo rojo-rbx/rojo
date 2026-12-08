@@ -2,7 +2,7 @@ use crossbeam_channel::{select, Receiver, RecvError, Sender};
 use jod_thread::JoinHandle;
 use memofs::{IoResultExt, Vfs, VfsEvent};
 use rbx_dom_weak::types::{Ref, Variant};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{
     fs,
     sync::{Arc, Mutex},
@@ -157,6 +157,36 @@ impl JobThreadContext {
         applied_patches
     }
 
+    /// Canonicalizes `path`, tolerating paths that no longer exist.
+    ///
+    /// Walks up the path until it finds an ancestor that can be canonicalized,
+    /// then re-appends the components that were stripped off. Returns `None`
+    /// only if no ancestor of the path can be canonicalized.
+    fn canonicalize_lossy(&self, path: &Path) -> Option<PathBuf> {
+        let mut existing = path;
+        let mut missing = Vec::new();
+
+        loop {
+            match self.vfs.canonicalize(existing) {
+                Ok(mut normalized) => {
+                    for component in missing.iter().rev() {
+                        normalized.push(component);
+                    }
+                    return Some(normalized);
+                }
+                Err(err) => {
+                    log::trace!(
+                        "Could not canonicalize {}: {}, trying parent path",
+                        existing.display(),
+                        err
+                    );
+                    missing.push(existing.file_name()?);
+                    existing = existing.parent()?;
+                }
+            }
+        }
+    }
+
     fn handle_vfs_event(&self, event: VfsEvent) {
         log::trace!("Vfs event: {:?}", event);
 
@@ -168,16 +198,23 @@ impl JobThreadContext {
         // For a given VFS event, we might have many changes to different parts
         // of the tree. Calculate and apply all of these changes.
         let applied_patches = match event {
-            VfsEvent::Create(path) | VfsEvent::Write(path) => {
-                self.apply_patches(self.vfs.canonicalize(&path).unwrap())
-            }
-            VfsEvent::Remove(path) => {
-                // MemoFS does not track parent removals yet, so we can canonicalize
-                // the parent path safely and then append the removed path's file name.
-                let parent = path.parent().unwrap();
-                let file_name = path.file_name().unwrap();
-                let parent_normalized = self.vfs.canonicalize(parent).unwrap();
-                self.apply_patches(parent_normalized.join(file_name))
+            VfsEvent::Create(path) | VfsEvent::Write(path) | VfsEvent::Remove(path) => {
+                // By the time we process an event, the path it refers to (or
+                // any of its ancestors) may already be gone from disk, e.g. a
+                // file that was created and then quickly deleted, or a file
+                // whose parent directory was removed along with it. In those
+                // cases canonicalizing the path directly fails, so we fall back
+                // to canonicalizing the nearest ancestor that still exists.
+                match self.canonicalize_lossy(&path) {
+                    Some(normalized) => self.apply_patches(normalized),
+                    None => {
+                        log::warn!(
+                            "Ignoring VFS event for {} because it could not be resolved",
+                            path.display()
+                        );
+                        Vec::new()
+                    }
+                }
             }
             _ => {
                 log::warn!("Unhandled VFS event: {:?}", event);
