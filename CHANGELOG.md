@@ -40,10 +40,12 @@ Making a new release? Simply add the new header with the version and date undern
 * `rojo upload` now supports kebab-case parameters, like `--api-key` rather than just `--api_key` ([#1355])
 * `rojo upload` now supports uploading with cookies again ([#1355])
 * `rojo upload` no longer requires `--universe-id` to be specified ([#1355])
+* Fixed a frequent crash caused by a directory being removed before its contents ([#1381])
 
 [#1333]: https://github.com/rojo-rbx/rojo/pull/1333
 [#1351]: https://github.com/rojo-rbx/rojo/pull/1351
 [#1355]: https://github.com/rojo-rbx/rojo/pull/1355
+[#1381]: https://github.com/rojo-rbx/rojo/pull/1381
 
 ## [7.7.1] (October 1st, 2026)
 
