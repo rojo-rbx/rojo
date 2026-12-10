@@ -34,7 +34,7 @@ pub use hash::*;
 pub use property_filter::{filter_properties, filter_properties_preallocated};
 pub use snapshot::{SyncbackData, SyncbackSnapshot};
 
-/// The name of an enviroment variable to use to override the behavior of
+/// The name of an environment variable to use to override the behavior of
 /// syncback on model files.
 /// By default, syncback will use `Rbxm` for model files.
 /// If this is set to `1`, it will instead use `Rbxmx`. If it is set to `2`,
