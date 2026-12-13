@@ -1144,4 +1144,42 @@ mod test {
 
         insta::assert_yaml_snapshot!(instance_snapshot);
     }
+
+    /// Live sync re-snapshots a project using the context stored on its
+    /// previous snapshot, which already contains the project's ignore rules.
+    /// Re-snapshotting must not add those rules again.
+    #[test]
+    fn resnapshot_does_not_duplicate_ignore_rules() {
+        let _ = env_logger::try_init();
+
+        let mut imfs = InMemoryFs::new();
+        imfs.load_snapshot(
+            "/foo.project.json",
+            VfsSnapshot::file(
+                r#"
+                    {
+                        "name": "ignore-rules",
+                        "globIgnorePaths": ["**/*.spec.lua", "**/*.test.lua"],
+                        "tree": {
+                            "$className": "Folder"
+                        }
+                    }
+                "#,
+            ),
+        )
+        .unwrap();
+
+        let vfs = Vfs::new(imfs);
+        let path = Path::new("/foo.project.json");
+
+        let mut context = InstanceContext::default();
+        for _ in 0..3 {
+            let snapshot = snapshot_project(&context, &vfs, path, "ignore-rules")
+                .expect("snapshot error")
+                .expect("snapshot returned no instances");
+            context = snapshot.metadata.context;
+
+            assert_eq!(context.path_ignore_rules.len(), 2);
+        }
+    }
 }

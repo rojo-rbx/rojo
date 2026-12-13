@@ -179,6 +179,18 @@ impl InstanceContext {
             return;
         }
 
+        let new_rules: Vec<PathIgnoreRule> = new_rules.collect();
+
+        // Live sync re-snapshots a project with the context stored on its
+        // previous snapshot, which already ends with that project's rules.
+        // Appending them again would grow the list on every re-snapshot.
+        // Skipping is only safe when the rules are already the tail of the
+        // list: rules are order-sensitive (the last match wins), and appending
+        // a copy of the tail never changes which rule matches last.
+        if self.path_ignore_rules.ends_with(&new_rules) {
+            return;
+        }
+
         let rules = Arc::make_mut(&mut self.path_ignore_rules);
         rules.extend(new_rules);
     }
