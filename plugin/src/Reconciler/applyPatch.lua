@@ -7,6 +7,7 @@
 
 local Packages = script.Parent.Parent.Parent.Packages
 local Log = require(Packages.Log)
+local RbxDom = require(Packages.RbxDom)
 
 local PatchSet = require(script.Parent.Parent.PatchSet)
 local Types = require(script.Parent.Parent.Types)
@@ -196,6 +197,23 @@ local function applyPatch(instanceMap, patch)
 			-- remove extra instances.
 			unappliedUpdate.changedMetadata = update.changedMetadata
 			partiallyApplied = true
+		end
+
+		-- Only reset properties explicitly removed by a live patch. Assigning a
+		-- default value would still override a StyleSheet rule.
+		if update.removedProperties then
+			for _, propertyName in update.removedProperties do
+				local descriptor = RbxDom.findCanonicalPropertyDescriptor(instance.ClassName, propertyName)
+				if descriptor and descriptor.scriptability == "ReadWrite" then
+					local success, err = pcall(function()
+						instance:ResetPropertyToDefault(descriptor.name)
+					end)
+					if not success then
+						-- The usual fallback replaces the instance, losing unrelated Studio edits.
+						Log.warn("Failed to reset {}.{}: {}", instance.ClassName, propertyName, err)
+					end
+				end
+			end
 		end
 
 		if update.changedProperties ~= nil then

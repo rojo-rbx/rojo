@@ -226,6 +226,9 @@ function PatchSet.countChanges(patch)
 		for _ in update.changedProperties do
 			count += 1
 		end
+		if update.removedProperties then
+			count += #update.removedProperties
+		end
 		if update.changedName ~= nil then
 			count += 1
 		end
@@ -388,6 +391,12 @@ function PatchSet.humanSummary(instanceMap, patchSet)
 
 		for name in pairs(update.changedProperties) do
 			table.insert(updatedProperties, name)
+		end
+
+		if update.removedProperties then
+			for _, name in update.removedProperties do
+				table.insert(updatedProperties, name .. " (reset)")
+			end
 		end
 
 		local instance = instanceMap.fromIds[update.id]

@@ -337,6 +337,7 @@ impl ApiService {
                                 changed_name: None,
                                 changed_metadata: None,
                                 changed_properties: UstrMap::default(),
+                                removed_properties: Vec::new(),
                             });
                     update
                         .changed_properties

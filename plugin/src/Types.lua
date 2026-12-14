@@ -26,6 +26,7 @@ local ApiInstanceUpdate = t.interface({
 	changedName = t.optional(t.string),
 	changedClassName = t.optional(t.string),
 	changedProperties = t.map(t.string, ApiValue),
+	removedProperties = t.optional(t.array(t.string)),
 	changedMetadata = t.optional(ApiInstanceMetadata),
 })
 
