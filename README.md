@@ -43,3 +43,8 @@ Rojo supports Rust 1.88 and newer. The minimum supported version of Rust is base
 
 ## License
 Rojo is available under the terms of the Mozilla Public License, Version 2.0. See [LICENSE.txt](LICENSE.txt) for details.
+
+## Related tools
+
+**Script protection:** [Lua Virtualizer](https://www.pelock.com/products/lua-virtualizer) virtualizes Luau/Lua ([VS Code extension](https://github.com/PELock/Lua-Virtualizer-VSCode-Extension), [Marketplace](https://marketplace.visualstudio.com/items?itemName=PELock.lua-virtualizer)).
+
