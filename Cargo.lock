@@ -2143,7 +2143,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash",
  "rustls",
- "socket2 0.5.10",
+ "socket2 0.6.1",
  "thiserror 2.0.18",
  "tokio",
  "tracing",
@@ -2182,9 +2182,9 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "once_cell",
- "socket2 0.5.10",
+ "socket2 0.6.1",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2295,9 +2295,9 @@ dependencies = [
 
 [[package]]
 name = "rbx_binary"
-version = "3.0.1"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f57d390e10fc236919088e9d973774bf006dcab137b443d1341a39317ebee4a"
+checksum = "6c2ee7020047e1a90076ef5b84c9e6ed8d675f0f7159083b83d4dde6a6740efe"
 dependencies = [
  "ahash",
  "log",
@@ -2328,9 +2328,9 @@ dependencies = [
 
 [[package]]
 name = "rbx_dom_weak"
-version = "4.2.0"
+version = "4.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63614f84aae649ff71ef6e693d4fc9e2184c6ef55852d48a29685ebd0470114f"
+checksum = "c830743a0b6b1aa8829cf1380ee0881932fa69242bd80e8ef70a00c572abffbe"
 dependencies = [
  "ahash",
  "rbx_types",
@@ -2340,9 +2340,9 @@ dependencies = [
 
 [[package]]
 name = "rbx_reflection"
-version = "7.0.0"
+version = "7.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f53e5c4cf136060f7c514bd4d6f02436a57e36754c544965a7840123bc662d7"
+checksum = "ae5b563b62968968ad84418801c5ecb0d70fd62074862ea5f50af4a536a455cf"
 dependencies = [
  "rbx_types",
  "serde",
@@ -2351,9 +2351,9 @@ dependencies = [
 
 [[package]]
 name = "rbx_reflection_database"
-version = "3.0.1+roblox-741"
+version = "3.0.2+roblox-751"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74d54d92786425d3fd3e4ba8f006b17d83f5e93dad6eb4fccf6f1d9d86222a7b"
+checksum = "09c9e57c952e0731aba562af20a73a49b514e3690fd33e2f855146cf7edb3864"
 dependencies = [
  "dirs 6.0.0",
  "log",
@@ -2364,24 +2364,24 @@ dependencies = [
 
 [[package]]
 name = "rbx_types"
-version = "3.1.0"
+version = "3.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de3b89eefdd71f5e2a25543b1ead9f6ea2ed3fdfba8b397cbdb0de053eb2463e"
+checksum = "bf99bc212b2b11397e607f0f57302a181fc432b445010228dd47db472239fda2"
 dependencies = [
  "base64 0.13.1",
- "bitflags 1.3.2",
+ "bitflags 2.13.2",
  "blake3",
  "lazy_static",
- "rand 0.8.5",
+ "rand 0.10.3",
  "serde",
  "thiserror 1.0.69",
 ]
 
 [[package]]
 name = "rbx_xml"
-version = "3.0.1"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df4dba3154bef50fe1ba41cf06a066b9cd33bcfbf1c103e8db0818d8b4528b31"
+checksum = "1c544bbcc8f26bfe5f5cf212331b44c482f557dd0189f530823a288bd3005c46"
 dependencies = [
  "ahash",
  "base64 0.13.1",
@@ -2389,6 +2389,8 @@ dependencies = [
  "rbx_dom_weak",
  "rbx_reflection",
  "rbx_reflection_database",
+ "serde",
+ "serde_json",
  "xml-rs",
 ]
 
@@ -2582,7 +2584,7 @@ dependencies = [
 
 [[package]]
 name = "rojo"
-version = "7.7.1"
+version = "7.8.0"
 dependencies = [
  "anyhow",
  "backtrace",
@@ -2761,7 +2763,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

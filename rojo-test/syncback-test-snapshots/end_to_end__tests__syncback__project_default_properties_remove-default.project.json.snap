@@ -22,7 +22,16 @@ expression: default.project.json
         }
       },
       "$properties": {
+        "ImprovedAnimationConstraint": {
+          "Enum": 0
+        },
         "PhysicsImprovedSleep": {
+          "Enum": 0
+        },
+        "PrimalPhysicsSolver": {
+          "Enum": 0
+        },
+        "ReplicateInstanceDestroySetting": {
           "Enum": 0
         },
         "UseNewLuauTypeSolver": "Disabled"

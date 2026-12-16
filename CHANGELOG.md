@@ -31,6 +31,8 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
+## [7.8.0] (December 15th, 2026)
+
 * LocalizationTables no longer report as changed when nothing changes. ([#1333])
 * Sounds now preloaded correctly. The warning "*ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type*" is fixed. ([#1351])
 * `rojo upload` now uses modern endpoints for uploading assets in preparation for upcoming Roblox changes. ([#1355])
@@ -42,6 +44,7 @@ Making a new release? Simply add the new header with the version and date undern
 * `rojo upload` no longer requires `--universe-id` to be specified ([#1355])
 * Fixed a frequent crash caused by a directory being removed before its contents ([#1381])
 
+[7.8.0]: https://github.com/rojo-rbx/rojo/releases/tag/v7.8.0
 [#1333]: https://github.com/rojo-rbx/rojo/pull/1333
 [#1351]: https://github.com/rojo-rbx/rojo/pull/1351
 [#1355]: https://github.com/rojo-rbx/rojo/pull/1355
