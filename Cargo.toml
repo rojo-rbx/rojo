@@ -133,7 +133,7 @@ tempfile = "3.10.1"
 walkdir = "2.5.0"
 
 # We do not use gzip outside of tests.
-reqwest = { version = "*", default-features = false, features = [
+reqwest = { version = "0.13.5", default-features = false, features = [
     "blocking",
     "json",
     "rustls",
