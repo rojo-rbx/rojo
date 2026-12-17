@@ -31,9 +31,9 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
-* Fixed `AssetContentMap` properties not being supported by syncback ([#XXXX])
+* Fixed `AssetContentMap` properties not being supported by syncback ([#1388])
 
-[#XXXX]: https://github.com/rojo-rbx/rojo/pull/XXXX
+[#1388]: https://github.com/rojo-rbx/rojo/pull/1388
 
 ## [7.8.0] (December 15th, 2026)
 
