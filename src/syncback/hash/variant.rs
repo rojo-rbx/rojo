@@ -26,6 +26,20 @@ pub fn hash_variant(hasher: &mut Hasher, value: &Variant) {
     // We need to round floats, though I'm not sure to what degree we can
     // realistically do that.
     match value {
+        Variant::AssetContentMap(map) => {
+            if let Some(id) = map.bundle_asset_id() {
+                hash!(hasher, &[0x01]);
+                n_hash!(hasher, id);
+            } else {
+                hash!(hasher, &[0x00]);
+            }
+            // AssetContentMap::iter gives us entries sorted by key, so this is
+            // independent of insertion order
+            for (key, value) in map.iter() {
+                hash!(hasher, key.as_bytes());
+                hash!(hasher, value.as_ref());
+            }
+        }
         Variant::Attributes(attrs) => {
             let mut sorted: Vec<(&String, &Variant)> = attrs.iter().collect();
             sorted.sort_unstable_by_key(|(name, _)| *name);
@@ -213,4 +227,59 @@ pub fn hash_variant(hasher: &mut Hasher, value: &Variant) {
 
 fn vector_hash(hasher: &mut Hasher, vector: Vector3) {
     n_hash!(hasher, round!(vector.x), round!(vector.y), round!(vector.z))
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use rbx_dom_weak::types::{AssetContentMap, BinaryString};
+
+    fn hash(value: &Variant) -> blake3::Hash {
+        let mut hasher = Hasher::new();
+        hash_variant(&mut hasher, value);
+        hasher.finalize()
+    }
+
+    #[test]
+    fn asset_content_map_entry_value_changes_hash() {
+        let mut a = AssetContentMap::new();
+        a.insert("foo".into(), BinaryString::from(b"hello".as_slice()));
+
+        let mut b = AssetContentMap::new();
+        b.insert("foo".into(), BinaryString::from(b"world".as_slice()));
+
+        assert_ne!(
+            hash(&Variant::AssetContentMap(a)),
+            hash(&Variant::AssetContentMap(b)),
+        );
+    }
+
+    #[test]
+    fn asset_content_map_bundle_asset_id_changes_hash() {
+        let empty = AssetContentMap::new();
+
+        let mut with_id = AssetContentMap::new();
+        with_id.set_bundle_asset_id(Some(1234));
+
+        assert_ne!(
+            hash(&Variant::AssetContentMap(empty)),
+            hash(&Variant::AssetContentMap(with_id)),
+        );
+    }
+
+    #[test]
+    fn asset_content_map_different_orders_have_identical_hash() {
+        let mut a = AssetContentMap::new();
+        a.insert("a".into(), BinaryString::from(b"1".as_slice()));
+        a.insert("b".into(), BinaryString::from(b"2".as_slice()));
+
+        let mut b = AssetContentMap::new();
+        b.insert("b".into(), BinaryString::from(b"2".as_slice()));
+        b.insert("a".into(), BinaryString::from(b"1".as_slice()));
+
+        assert_eq!(
+            hash(&Variant::AssetContentMap(a)),
+            hash(&Variant::AssetContentMap(b)),
+        );
+    }
 }

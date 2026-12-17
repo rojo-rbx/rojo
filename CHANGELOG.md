@@ -31,6 +31,10 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
+* Fixed `AssetContentMap` properties not being supported by syncback ([#1388])
+
+[#1388]: https://github.com/rojo-rbx/rojo/pull/1388
+
 ## [7.8.0] (December 15th, 2026)
 
 * LocalizationTables no longer report as changed when nothing changes. ([#1333])
