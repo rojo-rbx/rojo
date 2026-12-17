@@ -86,16 +86,16 @@ function ServeSession.new(options)
 	local changeBatcher = ChangeBatcher.new(instanceMap, onChangesFlushed)
 	local reconciler = Reconciler.new(instanceMap)
 
-	local connections = {}
+	local connections = {
+		-- Supports the 'Open Script in External Editor' functionality
+		StudioService:GetPropertyChangedSignal("ActiveScript"):Connect(function()
+			local activeScript = StudioService.ActiveScript
 
-	local connection = StudioService:GetPropertyChangedSignal("ActiveScript"):Connect(function()
-		local activeScript = StudioService.ActiveScript
-
-		if activeScript ~= nil then
-			self:__onActiveScriptChanged(activeScript)
-		end
-	end)
-	table.insert(connections, connection)
+			if activeScript ~= nil then
+				self:__onActiveScriptChanged(activeScript)
+			end
+		end),
+	}
 
 	self = {
 		__status = Status.NotStarted,
