@@ -141,6 +141,14 @@ function ApiContext:setMessageCursor(index)
 end
 
 function ApiContext:connect()
+	return self:info():andThen(rejectWrongPlaceId):andThen(function(body)
+		self.__sessionId = body.sessionId
+
+		return body
+	end)
+end
+
+function ApiContext:info()
 	local url = ("%s/api/rojo"):format(self.__baseUrl)
 
 	return Http.get(url)
@@ -149,12 +157,6 @@ function ApiContext:connect()
 		:andThen(rejectWrongProtocolVersion)
 		:andThen(function(body)
 			assert(validateApiInfo(body))
-
-			return body
-		end)
-		:andThen(rejectWrongPlaceId)
-		:andThen(function(body)
-			self.__sessionId = body.sessionId
 
 			return body
 		end)
