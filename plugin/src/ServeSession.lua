@@ -290,8 +290,8 @@ function ServeSession:start()
 			self:setLoadingText("Loading initial data from server...")
 			return self:__initialSync(serverInfo):andThen(function()
 				self:setLoadingText("Starting sync loop...")
-				self:__setStatus(Status.Connected, serverInfo.projectName)
 				self:__applyGameAndPlaceId(serverInfo)
+				self:__setStatus(Status.Connected, serverInfo.projectName)
 
 				return self.__apiContext:connectWebSocket({
 					["messages"] = function(messagesPacket)
