@@ -86,16 +86,107 @@ function ServeSession.new(options)
 	local changeBatcher = ChangeBatcher.new(instanceMap, onChangesFlushed)
 	local reconciler = Reconciler.new(instanceMap)
 
-	local connections = {}
+	local connections = {
+		-- Supports the 'Open Script in External Editor' functionality
+		StudioService:GetPropertyChangedSignal("ActiveScript"):Connect(function()
+			local activeScript = StudioService.ActiveScript
 
-	local connection = StudioService:GetPropertyChangedSignal("ActiveScript"):Connect(function()
-		local activeScript = StudioService.ActiveScript
+			if activeScript ~= nil then
+				self:__onActiveScriptChanged(activeScript)
+			end
+		end),
+		-- Disconnect the server if the PlaceId is changed to one that isn't
+		-- allowed (e.g. by publishing)
+		game:GetPropertyChangedSignal("PlaceId"):Connect(function()
+			if self.__status ~= Status.Connected then
+				return
+			end
+			local infoSuccess, info = self.__apiContext:info():await()
+			if not infoSuccess then
+				return
+			end
+			local placeId = game.PlaceId
+			if info.expectedPlaceIds then
+				local foundId = table.find(info.expectedPlaceIds, game.PlaceId)
+				if not foundId then
+					local idList = table.create(#info.expectedPlaceIds)
+					for i, id in info.expectedPlaceIds do
+						idList[i] = string.format("- %u", id)
+					end
 
-		if activeScript ~= nil then
-			self:__onActiveScriptChanged(activeScript)
-		end
-	end)
-	table.insert(connections, connection)
+					--stylua: ignore
+					self:__stopInternal(string.format(
+						"The game's PlaceId changed to one that isn't allowed by the current project.\n\z
+						Your game's PlaceId is now %u, but it needs to be one of the following:\n\z
+						%s\n\z
+						To change this list, edit 'servePlaceIds' in your .project.json file.",
+						placeId, table.concat(idList, "\n")
+					))
+					return
+				end
+			end
+			if info.unexpectedPlaceIds then
+				local foundId = table.find(info.unexpectedPlaceIds, game.PlaceId)
+				if foundId then
+					local idList = table.create(#info.unexpectedPlaceIds)
+					for i, id in info.unexpectedPlaceIds do
+						idList[i] = string.format("- %u", id)
+					end
+
+					--stylua: ignore
+					self:__stopInternal(string.format(
+						"The game's PlaceId changed %u, which is explicitly not allowed by the current project.\n\z
+						The following PlaceIds aren't allowed:\n\z
+						%s\n\z
+						To change this list, edit 'blockedPlaceIds' in your .project.json file.",
+						placeId, table.concat(idList, "\n")
+					))
+					return
+				end
+			end
+			if info.placeId ~= nil then
+				if placeId ~= info.placeId then
+					--stylua: ignore
+					self:__stopInternal(string.format(
+						"The game's PlaceId changed unexpectedly!\n\z
+						The current project wants the PlaceId to be %u, but it was changed to %u.\n\z
+						Reconnecting will change the current game's PlaceId back to %u.\n\z
+						To change this, edit 'placeId' in your .project.json file.",
+						info.placeId,
+						placeId,
+						info.placeId
+					))
+					return
+				end
+			end
+		end),
+		-- Disconnect the server if the GameId is changed (e.g. by publishing)
+		game:GetPropertyChangedSignal("GameId"):Connect(function()
+			if self.__status ~= Status.Connected then
+				return
+			end
+			local infoSuccess, info = self.__apiContext:info():await()
+			if not infoSuccess then
+				return
+			end
+			local gameId = game.GameId
+			if info.gameId ~= nil then
+				if gameId ~= info.gameId then
+					--stylua: ignore
+					self:__stopInternal(string.format(
+						"The game's GameId changed unexpectedly!\n\z
+						The current project wants the GameId to be %u, but it was changed to %u.\n\z
+						Reconnecting will change the current game's GameId back to %u.\n\z
+						To change this, edit 'gameId' in your .project.json file.",
+						info.gameId,
+						gameId,
+						info.gameId
+					))
+					return
+				end
+			end
+		end),
+	}
 
 	self = {
 		__status = Status.NotStarted,
@@ -199,8 +290,8 @@ function ServeSession:start()
 			self:setLoadingText("Loading initial data from server...")
 			return self:__initialSync(serverInfo):andThen(function()
 				self:setLoadingText("Starting sync loop...")
-				self:__setStatus(Status.Connected, serverInfo.projectName)
 				self:__applyGameAndPlaceId(serverInfo)
+				self:__setStatus(Status.Connected, serverInfo.projectName)
 
 				return self.__apiContext:connectWebSocket({
 					["messages"] = function(messagesPacket)
