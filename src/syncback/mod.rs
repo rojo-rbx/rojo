@@ -8,6 +8,7 @@ mod snapshot;
 use anyhow::Context;
 use indexmap::IndexMap;
 use memofs::Vfs;
+use rayon::prelude::*;
 use rbx_dom_weak::{
     types::{Ref, Variant},
     ustr, Instance, Ustr, UstrSet, WeakDom,
@@ -164,6 +165,7 @@ pub fn syncback_loop(
     }];
 
     let mut fs_snapshot = FsSnapshot::new();
+    let mut models = Vec::new();
 
     'syncback: while let Some(snapshot) = snapshots.pop() {
         let inst_path = snapshot.get_new_inst_path(snapshot.new);
@@ -210,6 +212,13 @@ pub fn syncback_loop(
             continue;
         }
 
+        // Binary models own their entire subtree, so traversal can continue
+        // without waiting for their bytes.
+        if middleware == Middleware::Rbxm {
+            models.push(snapshot);
+            continue;
+        }
+
         let syncback = match middleware.syncback(&snapshot) {
             Ok(syncback) => syncback,
             Err(err) if middleware == Middleware::Dir => {
@@ -233,15 +242,17 @@ pub fn syncback_loop(
                     "Could not syncback {inst_path} as a Directory because: {err}.\n\
                     It will instead be synced back as a {new_middleware:?}."
                 );
-                let new_syncback_result = new_middleware
-                    .syncback(&new_snapshot)
-                    .with_context(|| format!("Failed to syncback {inst_path}"));
-                if new_syncback_result.is_ok() && snapshot.old_inst().is_some() {
-                    // We need to remove the old FS representation if we're
-                    // reserializing it as an rbxm.
+                // A failed serialization discards the entire filesystem snapshot.
+                if snapshot.old_inst().is_some() {
                     fs_snapshot.remove_dir(&snapshot.path);
                 }
-                new_syncback_result?
+                if new_middleware == Middleware::Rbxm {
+                    models.push(new_snapshot);
+                    continue;
+                }
+                new_middleware
+                    .syncback(&new_snapshot)
+                    .with_context(|| format!("Failed to syncback {inst_path}"))?
             }
             Err(err) => anyhow::bail!("Failed to syncback {inst_path} because {err}"),
         };
@@ -284,6 +295,34 @@ pub fn syncback_loop(
         });
 
         snapshots.extend(syncback.children);
+    }
+
+    // A project node and its directory can both schedule the same new child.
+    // Keep distinct writes to the same path in their original order.
+    let mut last_model = HashMap::new();
+    models.retain(|model| last_model.insert(model.path.clone(), model.new) != Some(model.new));
+
+    // Only serialization runs on workers. Merge in traversal order so that
+    // file conflicts and errors are resolved independently of worker timing.
+    let serialize = |snapshot: &SyncbackSnapshot| {
+        Middleware::Rbxm
+            .syncback(snapshot)
+            .map(|result| result.fs_snapshot)
+            .with_context(|| format!("Failed to syncback {}", snapshot.path.display()))
+    };
+    let mut merge = |model| {
+        fs_snapshot.merge_with_filter(model, |path| {
+            is_valid_path(&ignore_patterns, project_path, path)
+        });
+    };
+    match models.as_slice() {
+        [] => {}
+        [model] => merge(serialize(model)?),
+        _ => {
+            for result in models.par_iter().map(serialize).collect::<Vec<_>>() {
+                merge(result?);
+            }
+        }
     }
 
     Ok(fs_snapshot)

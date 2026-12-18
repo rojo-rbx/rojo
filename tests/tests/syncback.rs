@@ -90,3 +90,64 @@ syncback_tests! {
     // than leaving an incorrect value.
     project_default_properties_remove => ["default.project.json"],
 }
+
+#[test]
+fn syncback_binary_models_and_directory_fallbacks() {
+    use crate::rojo_test::io_util::ROJO_PATH;
+    use rbx_dom_weak::{InstanceBuilder, WeakDom};
+    use std::process::Command;
+
+    let fallback = |name: &str| {
+        InstanceBuilder::new("Folder")
+            .with_name(name)
+            .with_child(InstanceBuilder::new("Part"))
+            .with_child(InstanceBuilder::new("Part"))
+    };
+    let dom = WeakDom::new(
+        InstanceBuilder::new("Folder")
+            .with_child(InstanceBuilder::new("Model").with_name("First"))
+            .with_child(InstanceBuilder::new("Model").with_name("Second"))
+            .with_child(fallback("Fallback"))
+            .with_child(fallback("Ignored")),
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path();
+    let src = project.join("src");
+    fs_err::create_dir_all(src.join("Fallback")).unwrap();
+    fs_err::write(
+        project.join("default.project.json"),
+        r#"{
+        "name": "Mixed",
+        "tree": {"$path": "src"},
+        "syncbackRules": {"ignorePaths": ["src/Ignored.rbxm"]}
+    }"#,
+    )
+    .unwrap();
+    let input = project.join("input.rbxm");
+    rbx_binary::to_writer(
+        fs_err::File::create(&input).unwrap(),
+        &dom,
+        &[dom.root_ref()],
+    )
+    .unwrap();
+    let status = Command::new(ROJO_PATH)
+        .arg("syncback")
+        .arg(project)
+        .arg("--input")
+        .arg(input)
+        .arg("--non-interactive")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(!src.join("Fallback").exists());
+    assert!(!src.join("Ignored.rbxm").exists());
+    for &child in &dom.root().children()[..3] {
+        let name = &dom.get_by_ref(child).unwrap().name;
+        let mut expected = Vec::new();
+        rbx_binary::to_writer(&mut expected, &dom, &[child]).unwrap();
+        assert_eq!(
+            fs_err::read(src.join(format!("{name}.rbxm"))).unwrap(),
+            expected
+        );
+    }
+}
