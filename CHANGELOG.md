@@ -32,8 +32,10 @@ Making a new release? Simply add the new header with the version and date undern
 ## Unreleased
 
 * Fixed `AssetContentMap` properties not being supported by syncback ([#1388])
+* The plugin now disconnects if `game.PlaceId` or `game.GameId` change to one not allowed by the project. This does nothing if you do not have `placeId`, `gameId`, `servePlaceIds`, or `blockedPlaceIds` set in your project file. ([#1389])
 
 [#1388]: https://github.com/rojo-rbx/rojo/pull/1388
+[#1389]: https://github.com/rojo-rbx/rojo/pull/1389
 
 ## [7.8.0] (December 15th, 2026)
 
