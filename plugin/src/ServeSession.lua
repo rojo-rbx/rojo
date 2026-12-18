@@ -97,7 +97,7 @@ function ServeSession.new(options)
 		end),
 		-- Disconnect the server if the PlaceId is changed to one that isn't
 		-- allowed (e.g. by publishing)
-		game:GetPropertyChangedSignal("PlaceId"):Connect(function(...)
+		game:GetPropertyChangedSignal("PlaceId"):Connect(function()
 			if self.__status ~= Status.Connected then
 				return
 			end
@@ -161,7 +161,7 @@ function ServeSession.new(options)
 			end
 		end),
 		-- Disconnect the server if the GameId is changed (e.g. by publishing)
-		game:GetPropertyChangedSignal("GameId"):Connect(function(...)
+		game:GetPropertyChangedSignal("GameId"):Connect(function()
 			if self.__status ~= Status.Connected then
 				return
 			end
