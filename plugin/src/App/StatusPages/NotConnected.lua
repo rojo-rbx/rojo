@@ -43,8 +43,13 @@ local function AddressEntry(props)
 				BackgroundTransparency = 1,
 
 				[Roact.Change.Text] = function(object)
-					if props.onHostChange ~= nil then
-						props.onHostChange(object.Text)
+					if props.onHostChange == nil then
+						return
+					end
+
+					local shown = props.onHostChange(object.Text)
+					if object.Text ~= shown then
+						object.Text = shown
 					end
 				end,
 			}),

@@ -31,6 +31,10 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
+* Plugin now accepts pasted `http://` and `https://` addresses, setting the port from the URL (or `80`/`443` when omitted) and stripping paths and trailing slashes. ([#1375])
+
+[#1375]: https://github.com/rojo-rbx/rojo/pull/1375
+
 ## [7.8.1] (December 18th, 2026)
 
 * Fixed `AssetContentMap` properties not being supported by syncback ([#1388])
