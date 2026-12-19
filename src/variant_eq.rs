@@ -178,6 +178,7 @@ pub fn variant_eq(variant_a: &Variant, variant_b: &Variant) -> bool {
         (Variant::Vector2int16(a), Variant::Vector2int16(b)) => a == b,
         (Variant::Vector3(a), Variant::Vector3(b)) => vector_eq(a, b),
         (Variant::Vector3int16(a), Variant::Vector3int16(b)) => a == b,
+        (Variant::AssetContentMap(a), Variant::AssetContentMap(b)) => a == b,
         (a, b) => panic!(
             "unsupport variant comparison: {:?} and {:?}",
             a.ty(),

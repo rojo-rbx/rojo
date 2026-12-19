@@ -31,13 +31,36 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
-* LocalizationTables no longer report as changed when nothing changes. ([#1333])
-* Sounds now preloaded correctly. The warning "*ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type*" is fixed. ([#1351])
 * Plugin now accepts pasted `http://` and `https://` addresses, setting the port from the URL (or `80`/`443` when omitted) and stripping paths and trailing slashes. ([#1375])
 
+[#1375]: https://github.com/rojo-rbx/rojo/pull/1375
+
+## [7.8.1] (December 18th, 2026)
+
+* Fixed `AssetContentMap` properties not being supported by syncback ([#1388])
+* The plugin now disconnects if `game.PlaceId` or `game.GameId` change to one not allowed by the project. This does nothing if you do not have `placeId`, `gameId`, `servePlaceIds`, or `blockedPlaceIds` set in your project file. ([#1389])
+
+[#1388]: https://github.com/rojo-rbx/rojo/pull/1388
+[#1389]: https://github.com/rojo-rbx/rojo/pull/1389
+
+## [7.8.0] (December 15th, 2026)
+
+* LocalizationTables no longer report as changed when nothing changes. ([#1333])
+* Sounds now preloaded correctly. The warning "*ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type*" is fixed. ([#1351])
+* `rojo upload` now uses modern endpoints for uploading assets in preparation for upcoming Roblox changes. ([#1355])
+ 	Unfortunately, this means the scopes required for API keys have changed.
+    Places previously needed `universe-places:write`. Publishing a place now needs `universe:publish` for the game
+    (on a user-owned key), and --skip-publish needs `universe-places:write`. Models need `asset:write`.
+* `rojo upload` now supports kebab-case parameters, like `--api-key` rather than just `--api_key` ([#1355])
+* `rojo upload` now supports uploading with cookies again ([#1355])
+* `rojo upload` no longer requires `--universe-id` to be specified ([#1355])
+* Fixed a frequent crash caused by a directory being removed before its contents ([#1381])
+
+[7.8.0]: https://github.com/rojo-rbx/rojo/releases/tag/v7.8.0
 [#1333]: https://github.com/rojo-rbx/rojo/pull/1333
 [#1351]: https://github.com/rojo-rbx/rojo/pull/1351
-[#1375]: https://github.com/rojo-rbx/rojo/pull/1375
+[#1355]: https://github.com/rojo-rbx/rojo/pull/1355
+[#1381]: https://github.com/rojo-rbx/rojo/pull/1381
 
 ## [7.7.1] (October 1st, 2026)
 
