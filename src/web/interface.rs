@@ -59,6 +59,20 @@ impl<'a> SubscribeMessage<'a> {
                     .as_ref()
                     .map(InstanceMetadata::from_rojo_metadata);
 
+                // A nil value drops the key when decoded into a Luau table.
+                // Preserve the original map for other clients, but only signal
+                // removals that survived deferred reference resolution.
+                let mut removed_properties = Vec::new();
+                for (name, value) in &update.changed_properties {
+                    if value.is_none()
+                        && tree
+                            .get_instance(update.id)
+                            .is_some_and(|instance| !instance.properties().contains_key(name))
+                    {
+                        removed_properties.push(*name);
+                    }
+                }
+
                 let changed_properties = update
                     .changed_properties
                     .into_iter()
@@ -70,6 +84,7 @@ impl<'a> SubscribeMessage<'a> {
                     changed_name: update.changed_name,
                     changed_class_name: update.changed_class_name,
                     changed_properties,
+                    removed_properties,
                     changed_metadata,
                 }
             })
@@ -90,10 +105,10 @@ pub struct InstanceUpdate {
     pub changed_name: Option<String>,
     pub changed_class_name: Option<Ustr>,
 
-    // TODO: Transform from UstrMap<String, Option<_>> to something else, since
-    // null will get lost when decoding from JSON in some languages.
     #[serde(default)]
     pub changed_properties: UstrMap<Option<Variant>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed_properties: Vec<Ustr>,
     pub changed_metadata: Option<InstanceMetadata>,
 }
 
@@ -311,4 +326,33 @@ pub enum ErrorResponseKind {
     BadRequest,
     Forbidden,
     InternalError,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        snapshot::{apply_patch_set, compute_patch_set, InstanceSnapshot},
+        web::util::{deserialize_msgpack, serialize_msgpack},
+    };
+
+    #[test]
+    fn subscription_preserves_removed_property_names_for_luau() {
+        let label = InstanceSnapshot::new().class_name("TextLabel");
+        let mut tree = RojoTree::new(label.clone().property("Text", "Old"));
+        let next = label.property("Visible", false);
+        let patch = compute_patch_set(Some(next), &tree, tree.get_root_id());
+        let applied = apply_patch_set(&mut tree, patch);
+        let message = SubscribeMessage::from_patch_update(&tree, applied);
+        let bytes = serialize_msgpack(message).unwrap();
+        let wire: serde_json::Value = deserialize_msgpack(&bytes).unwrap();
+        let update = &wire["updated"][0];
+
+        assert_eq!(update["removedProperties"], serde_json::json!(["Text"]));
+        assert_eq!(update["changedProperties"]["Visible"]["Bool"], false);
+        assert_eq!(
+            update["changedProperties"].get("Text"),
+            Some(&serde_json::Value::Null)
+        );
+    }
 }

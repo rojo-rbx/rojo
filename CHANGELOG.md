@@ -51,12 +51,14 @@ Making a new release? Simply add the new header with the version and date undern
 * `rojo upload` now supports uploading with cookies again ([#1355])
 * `rojo upload` no longer requires `--universe-id` to be specified ([#1355])
 * Fixed a frequent crash caused by a directory being removed before its contents ([#1381])
+* Live sync now resets writable properties removed from a file to their default values. ([#1384])
 
 [7.8.0]: https://github.com/rojo-rbx/rojo/releases/tag/v7.8.0
 [#1333]: https://github.com/rojo-rbx/rojo/pull/1333
 [#1351]: https://github.com/rojo-rbx/rojo/pull/1351
 [#1355]: https://github.com/rojo-rbx/rojo/pull/1355
 [#1381]: https://github.com/rojo-rbx/rojo/pull/1381
+[#1384]: https://github.com/rojo-rbx/rojo/pull/1384
 
 ## [7.7.1] (October 1st, 2026)
 

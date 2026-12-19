@@ -237,7 +237,7 @@ function PatchTree.build(patch, instanceMap, changeListHeaders)
 
 		-- Gather detail text
 		local changeList, changeInfo = nil, nil
-		if next(change.changedProperties) or change.changedName then
+		if next(change.changedProperties) or change.removedProperties or change.changedName then
 			changeList = {}
 
 			local changeIndex = 0
@@ -261,6 +261,13 @@ function PatchTree.build(patch, instanceMap, changeListHeaders)
 					if currentSuccess then currentValue else "[Error]",
 					if incomingSuccess then incomingValue else select(2, next(incoming))
 				)
+			end
+
+			if change.removedProperties then
+				for _, prop in change.removedProperties do
+					local currentSuccess, currentValue = getProperty(instance, prop)
+					addProp(prop, if currentSuccess then currentValue else "[Error]", "[Reset to default]")
+				end
 			end
 
 			changeInfo = {

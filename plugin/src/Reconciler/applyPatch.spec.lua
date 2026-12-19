@@ -178,6 +178,33 @@ return function()
 		expect(value.Value).to.equal("WORLD")
 	end)
 
+	it("should reset only explicitly removed properties and apply other changes", function()
+		local label = Instance.new("TextLabel")
+		label.Position = UDim2.fromOffset(0, 2)
+		label.Rotation = 15
+
+		local instanceMap = InstanceMap.new()
+		instanceMap:insert("LABEL", label)
+
+		local patch = PatchSet.newEmpty()
+		table.insert(patch.updated, {
+			id = "LABEL",
+			removedProperties = { "Position" },
+			changedProperties = { Text = { String = "Updated" } },
+		})
+
+		expect(PatchSet.countChanges(patch)).to.equal(2)
+		local unapplied = applyPatch(instanceMap, patch)
+		assert(PatchSet.isEmpty(unapplied), "expected remaining patch to be empty")
+		expect(label.Position).to.equal(UDim2.fromOffset(0, 0))
+		expect(label:IsPropertyModified("Position")).to.equal(false)
+		expect(label.Rotation).to.equal(15)
+		expect(label.Text).to.equal("Updated")
+
+		instanceMap:stop()
+		label:Destroy()
+	end)
+
 	it("should recreate instances when changedClassName is set, preserving children", function()
 		local root = Instance.new("Folder")
 		root.Name = "Initial Root Name"
