@@ -24,9 +24,6 @@
     },
 
     "Workspace": {
-      "$properties": {
-        "FilteringEnabled": true
-      },
       "Baseplate": {
         "$className": "Part",
         "$properties": {
@@ -58,9 +55,7 @@
           0
         ],
         "Brightness": 2,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Voxel"
+        "GlobalShadows": true
       }
     },
     "SoundService": {

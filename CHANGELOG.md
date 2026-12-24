@@ -31,6 +31,7 @@ Making a new release? Simply add the new header with the version and date undern
 
 ## Unreleased
 
+* Removed deprecated `Workspace.FilteringEnabled`, `Lighting.Outlines`, and `Lighting.Technology` properties from the `rojo init` place template. ([#0000])
 * Plugin now accepts pasted `http://` and `https://` addresses, setting the port from the URL (or `80`/`443` when omitted) and stripping paths and trailing slashes. ([#1375])
 
 [#1375]: https://github.com/rojo-rbx/rojo/pull/1375
